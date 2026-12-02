@@ -1577,7 +1577,7 @@ func TestAllocationStateLoadStateDataCorruption(t *testing.T) {
 
 	chkPath := storage.GetPath()
 	// write garbage instead of CBOR-encoded content
-	garbage := []byte{0xff}
+	garbage := append([]byte(checkpoint.Magic), 0xff)
 	require.NoError(t, os.WriteFile(chkPath, garbage, 0600))
 	target, verifyPristine := newAllocationStateForLoadStateTest("test-node-load-corrupt", topology, cpuset.New(3))
 
@@ -1610,6 +1610,7 @@ func TestAllocationStateLoadStateGarbageContent(t *testing.T) {
 		DataChecksum: checksum,
 	})
 	require.NoError(t, err)
+	chkBefore = append([]byte(checkpoint.Magic), chkBefore...)
 	require.NoError(t, os.WriteFile(chkPath, chkBefore, 0600))
 	target, verifyPristine := newAllocationStateForLoadStateTest("test-node-load-corrupt-encoded", topology, cpuset.New(3))
 
@@ -1654,6 +1655,7 @@ func TestAllocationStateLoadStateChecksum(t *testing.T) {
 		DataChecksum: checksum,
 	})
 	require.NoError(t, err)
+	before = append([]byte(checkpoint.Magic), before...)
 	require.NoError(t, os.WriteFile(chkPath, before, 0600))
 
 	target, verifyPristine := newAllocationStateForLoadStateTest("load-node", topology, cpuset.New(3))
