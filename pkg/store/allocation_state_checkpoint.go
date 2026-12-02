@@ -82,8 +82,9 @@ type allocationStateCheckpointData struct {
 }
 
 type AllocationStateCheckpoint struct {
-	Data         []byte              `cbor:"data"`
-	DataChecksum checkpoint.Checksum `cbor:"dataChecksum"`
+	Data []byte `cbor:"data"`
+	// Reserved for future use; saves always write an empty string.
+	DataChecksum string `cbor:"dataChecksum"`
 
 	checkpointData allocationStateCheckpointData `cbor:"-"`
 }
@@ -131,8 +132,6 @@ func (s *AllocationState) loadStateLocked(logger logr.Logger, checkpointMgr chec
 		return false, nil
 	}
 
-	// Load validated the checkpoint transport integrity. Now we need to validate
-	// the checkpoint semantic validity
 	if cp.checkpointData.Meta.TopologyFingerprint != s.topologyFingerprint {
 		return false, ErrTopologyChanged
 	}
@@ -320,8 +319,7 @@ func (cp *AllocationStateCheckpoint) MarshalCheckpoint() ([]byte, error) {
 		return nil, fmt.Errorf("failed to serialize allocation state checkpoint data: %w", err)
 	}
 	cp.Data = data
-	// make sure to checksum the serialized payload for extensibility
-	cp.DataChecksum = checkpoint.NewChecksum(cp.Data)
+	cp.DataChecksum = ""
 	return cbor.Marshal(*cp)
 }
 
@@ -337,9 +335,4 @@ func (cp *AllocationStateCheckpoint) UnmarshalCheckpoint(blob []byte) error {
 		return fmt.Errorf("unsupported allocation state checkpoint version %d", cp.checkpointData.Meta.Version)
 	}
 	return nil
-}
-
-// VerifyChecksum verifies the authoritative V4-style payload checksum.
-func (cp *AllocationStateCheckpoint) VerifyChecksum() error {
-	return cp.DataChecksum.Verify(cp.Data)
 }
